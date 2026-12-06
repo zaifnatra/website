@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { addCampsite } from './campsite.js';
 import { addWinterDetails } from './seasonal.js';
-import { projects, hobbies } from './portfolio.js';
+import { projects, hobbies } from '../ui/portfolio.js';
 
 // An authored woodland clearing, informed by the Loj. This is not surveyed geometry.
 export async function createTrailScene({ canvas, engine, onInteract = () => {}, onPageChange = () => {}, onReady = () => {}, onNotice = () => {}, onError = () => {} }) {
@@ -490,7 +490,7 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   // This is a generic forest environment, not a photograph taken at the Loj.
   const loader = new THREE.TextureLoader();
   const base = import.meta.env.BASE_URL;
-  const load = (file) => loader.loadAsync(`${base}textures/${file}`);
+  const load = (file) => loader.loadAsync(`${base}assets/textures/${file}`);
   const textures = await Promise.allSettled([
     load('forest-slope.jpg'), load('ground-color.jpg'), load('ground-normal.jpg'),
     load('bark-color.jpg'), load('bark-normal.jpg'),
@@ -516,7 +516,7 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   if(barkPhoto){barkMat.map=barkPhoto;barkMat.color.set('#c5c2b1');barkMat.needsUpdate=true;}
   if(barkNormal){barkMat.normalMap=barkNormal;barkMat.normalScale.set(.65,.65);barkMat.needsUpdate=true;}
   await Promise.allSettled([...projects,...hobbies].map(item=>new Promise(resolve=>{
-    const img=new Image();img.onload=()=>{folioImages.set(item.image,img);resolve();};img.onerror=()=>resolve();img.src=`${base}images/${item.image}`;
+    const img=new Image();img.onload=()=>{folioImages.set(item.image,img);resolve();};img.onerror=()=>resolve();img.src=`${base}assets/images/${item.image}`;
   })));
   paintProject();paintOutside();
   addWinterDetails({ scene, assets, renderer });

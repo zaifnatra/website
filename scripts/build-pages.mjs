@@ -1,15 +1,25 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, copyFileSync, rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const origin = 'https://zaifnatra.github.io';
-const portfolio = readFileSync(resolve(root, 'public/about/index.html'), 'utf8');
+const output = resolve(root, '.generated/site');
+// Rebuild staging from source so renamed files cannot linger in a deployment.
+rmSync(output, { recursive: true, force: true });
+cpSync(resolve(root, 'public'), output, { recursive: true });
+copyFileSync(resolve(root, 'docs/DEPLOYED-README.md'), resolve(output, 'README.md'));
+copyFileSync(resolve(output, 'Huzaifa_Fareed_Resume.pdf'), resolve(output, 'cv.pdf'));
+const portfolio = readFileSync(resolve(root, 'pages/about.html'), 'utf8');
 function write(path, html) {
-  const file = resolve(root, 'public', path);
+  const file = resolve(output, path);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);
 }
+for (const [source, route] of [
+  ['about.html', 'about/index.html'], ['resume.html', 'resume/index.html'],
+  ['projects/mtl-minted.html', 'projects/mtl-minted/index.html'],
+]) write(route, readFileSync(resolve(root, 'pages', source), 'utf8'));
 const sections = [
   ['experience', 'Experience', 'Huzaifa Fareed’s work at Shopify, Meta × MLH, Bombardier, and beyond.'],
   ['projects', 'Projects', 'Projects by Huzaifa Fareed, including mtl minted, a McHacks 13 winner and US$1,000 microgrant recipient.'],
@@ -22,7 +32,7 @@ for (const [slug, title, description] of sections) {
   write(`${slug}/index.html`, `<!doctype html>
 <html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${title} | Huzaifa Fareed</title><meta name="description" content="${description}" />
-<link rel="canonical" href="${origin}/${slug}/" /><link rel="stylesheet" href="/about.css" /><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="canonical" href="${origin}/${slug}/" /><link rel="stylesheet" href="/assets/styles/about.css" /><link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 <style>main{max-width:720px;margin:40px auto 80px}h1{font:400 42px/1.2 var(--font-heading)}.section-heading{align-items:center}.masthead{gap:20px;flex-wrap:wrap}</style>

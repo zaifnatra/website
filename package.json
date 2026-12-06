@@ -9,10 +9,11 @@
     "build": "node scripts/build-pages.mjs && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "predeploy": "npm run build",
+    "predeploy": "npm run lint && npm run test:wasm && npm run build && npm run test:build",
     "deploy": "node scripts/deploy.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",
-    "test:wasm": "node scripts/test-wasm.mjs"
+    "test:wasm": "node scripts/test-wasm.mjs",
+    "test:build": "node scripts/test-build.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

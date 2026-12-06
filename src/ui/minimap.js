@@ -1,4 +1,4 @@
-import './styles/minimap.css';
+import '../styles/minimap.css';
 
 const points = [
   { id: 'campsite', label: 'Camp', x: 6.5, z: -11.3 },

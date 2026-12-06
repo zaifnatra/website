@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-const wasm = await readFile(new URL('../public/wasm/trail_core.wasm', import.meta.url));
+const wasm = await readFile(new URL('../public/assets/wasm/trail_core.wasm', import.meta.url));
 const { instance } = await WebAssembly.instantiate(wasm, {});
 const core = instance.exports;
 for (const name of ['reset', 'visit_camp', 'tick', 'set_bob', 'get_x', 'get_y', 'get_z', 'get_yaw', 'get_pitch', 'get_distance']) {
@@ -37,5 +37,13 @@ for(let i=0;i<120;i++){
 }
 assert.ok(core.get_distance()>beforeCampWalk, 'Camp arrival cannot move');
 core.reset(); assert.equal(core.get_z(),2);
+
+core.reset(); step(180,0,-1,1);
+assert.ok(core.get_x()>-4.1 && core.get_x()<-3.9, 'Player walked through the Jetta');
+step(60,1,-1);
+assert.ok(core.get_z()<.5, 'Player cannot slide along the car');
+step(60,0,-1);
+assert.ok(core.get_x()<-6, 'Player cannot walk around the car');
+core.reset();
 
 console.log('WebAssembly clearing checks passed: movement, collision, reset, and reduced motion.');

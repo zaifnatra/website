@@ -1,6 +1,6 @@
 import './styles/theme.css';
-import { mountPortfolio, setPortfolioPage } from './portfolio.js';
-import { mountMinimap } from './minimap.js';
+import { mountPortfolio, setPortfolioPage } from './ui/portfolio.js';
+import { mountMinimap } from './ui/minimap.js';
 import './styles/type-layout.css';
 mountPortfolio();
 
@@ -69,7 +69,7 @@ async function enterTrail() {
   try {
     if (!scene) {
       const [response, { createTrailScene }] = await Promise.all([
-        fetch(`${import.meta.env.BASE_URL}wasm/trail_core.wasm?v=${import.meta.env.TRAIL_CORE_HASH}`), import('./scene.js'),
+        fetch(`${import.meta.env.BASE_URL}assets/wasm/trail_core.wasm?v=${import.meta.env.TRAIL_CORE_HASH}`), import('./scene/index.js'),
       ]);
       if (!response.ok) throw new Error('The movement engine could not be loaded.');
       const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {});

@@ -1,7 +1,7 @@
-import shopifyLogo from './assets/logo-shopify.png';
-import metaLogo from './assets/logo-meta.png';
-import bombardierLogo from './assets/logo-bombardier.png';
-import './styles/folio.css';
+import shopifyLogo from '../assets/logo-shopify.png';
+import metaLogo from '../assets/logo-meta.png';
+import bombardierLogo from '../assets/logo-bombardier.png';
+import '../styles/folio.css';
 
 const base = import.meta.env.BASE_URL;
 const external = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label} <span aria-hidden="true">↗</span></a>`;
@@ -101,7 +101,7 @@ function renderReader(kind, previousIndex, animate = true) {
   const imageLabel = project ? `${item.title} project screenshot` : item.alt;
   spread.innerHTML = `<figure class="folio-image-page ${project ? 'folio-project-image' : 'folio-photo-image'}">
     <span class="folio-page-eyebrow">${project ? 'Screenshot' : 'Photo'}</span>
-    <a href="${base}images/${item.image}" target="_blank" rel="noopener noreferrer" aria-label="Open ${imageLabel}"><img src="${base}images/${item.image}" alt="${imageLabel}" width="1200" height="900" decoding="async" /><span>View ${project ? 'screenshot' : 'photo'} ↗</span></a>
+    <a href="${base}assets/images/${item.image}" target="_blank" rel="noopener noreferrer" aria-label="Open ${imageLabel}"><img src="${base}assets/images/${item.image}" alt="${imageLabel}" width="1200" height="900" decoding="async" /><span>View ${project ? 'screenshot' : 'photo'} ↗</span></a>
     <figcaption>${String(index + 1).padStart(2, '0')} / ${project ? 'A project notebook' : 'Photos'}</figcaption>
     </figure><article class="folio-text-page" aria-labelledby="${kind}-page-title"><span class="folio-page-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><p class="folio-kicker">${item.kicker}</p><h3 id="${kind}-page-title">${item.title}</h3><p class="folio-copy">${item.copy}</p>
     ${item.detail ? `<p class="folio-detail">${item.detail}</p>` : ''}

@@ -6,7 +6,9 @@ use std::sync::Mutex;
 const EYE_HEIGHT: f32 = 1.7;
 const PLAYER_RADIUS: f32 = 0.35;
 const MAX_STEP: f32 = 0.1;
-const OBSTACLES: [(f32, f32, f32, f32); 8] = [
+const OBSTACLES: [(f32, f32, f32, f32); 9] = [
+    // Jetta at (-5.5, 3.5): 4.628 m long, including mirrors in the width.
+    (-6.64, -4.36, 1.17, 5.83),
     (-2.0, 2.0, -9.0, -7.0),
     (-6.5, -3.5, -4.3, -3.7),
     (3.6, 6.4, -3.6, -2.4),
@@ -167,6 +169,27 @@ mod tests {
             walk(&mut back, 2, -1.0, 0.0);
             assert!(back.z <= min_z - PLAYER_RADIUS && back.z > min_z - PLAYER_RADIUS - 0.1);
         }
+    }
+    #[test]
+    fn parked_car_blocks_all_sides_even_when_sprinting() {
+        for (x, z, forward, strafe) in [
+            (-3.0, 3.5, 0.0, -1.0), (-8.0, 3.5, 0.0, 1.0),
+            (-5.5, 0.0, -1.0, 0.0), (-5.5, 7.0, 1.0, 0.0),
+        ] {
+            let mut player = Player::new(); player.x = x; player.z = z;
+            for _ in 0..100 { player.tick(0.1, forward, strafe, true, 0.0, 0.0); }
+            assert!(!(player.x > -6.99 && player.x < -4.01 && player.z > 0.82 && player.z < 6.18));
+            assert!(player.distance > 0.5 && player.distance < 1.5);
+        }
+    }
+    #[test]
+    fn can_walk_around_the_car_without_getting_stuck() {
+        let mut player = Player::new(); walk(&mut player, 5, 0.0, -1.0);
+        assert!(player.x > -4.1 && player.x < -3.9);
+        walk(&mut player, 1, 1.0, -1.0);
+        assert!(player.z < 0.5);
+        walk(&mut player, 1, 0.0, -1.0);
+        assert!(player.x < -6.0);
     }
     #[test]
     fn campsite_arrival_is_safe_and_preserves_preferences() {

@@ -3,7 +3,7 @@ import globals from 'globals'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'rust/**/target/**']),
+  globalIgnores(['dist', 'dist-legacy', '.generated', 'archive', 'rust/**/target/**']),
   { files: ['scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
   {
     files: ['**/*.js', '**/*.mjs'],
