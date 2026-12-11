@@ -21,9 +21,9 @@ for (const [source, route] of [
   ['projects/mtl-minted.html', 'projects/mtl-minted/index.html'],
 ]) write(route, readFileSync(resolve(root, 'pages', source), 'utf8'));
 const sections = [
-  ['experience', 'Experience', 'Huzaifa Fareed’s work at Shopify, Meta × MLH, Bombardier, and beyond.'],
+  ['experience', 'Experience', 'Huzaifa Fareed’s work at Shopify, Meta × MLH, Bombardier, Sushi Topia, Chalet Thai, and Student Works.'],
   ['projects', 'Projects', 'Projects by Huzaifa Fareed, including mtl minted, a McHacks 13 winner and US$1,000 microgrant recipient.'],
-  ['outside', 'Outside', 'Huzaifa Fareed’s hiking, running, camping, and outdoor stories.'],
+  ['outside', 'Outside', 'Huzaifa Fareed’s hiking, running, camping, and golf photos.'],
 ];
 for (const [slug, title, description] of sections) {
   const section = portfolio.match(new RegExp(`<section class="content-section" id="${slug}"[\\s\\S]*?</section>`))?.[0];
@@ -37,7 +37,7 @@ for (const [slug, title, description] of sections) {
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 <style>main{max-width:720px;margin:40px auto 80px}h1{font:400 42px/1.2 var(--font-heading)}.section-heading{align-items:center}.masthead{gap:20px;flex-wrap:wrap}</style>
 </head><body><a class="skip-link" href="#content">Skip to content</a><div class="shell">
-<header class="masthead"><a href="/">← Back to the clearing</a><nav aria-label="Portfolio"><ul class="link-list"><li><a href="/about/">About</a></li>${sections.map(([path, name]) => `<li><a href="/${path}/"${path === slug ? ' aria-current="page"' : ''}>${name}</a></li>`).join('')}<li><a href="/resume/">Résumé</a></li></ul></nav></header>
+<header class="masthead"><a href="/">Back to the clearing</a><nav aria-label="Portfolio"><ul class="link-list"><li><a href="/about/">About</a></li>${sections.map(([path, name]) => `<li><a href="/${path}/"${path === slug ? ' aria-current="page"' : ''}>${name}</a></li>`).join('')}<li><a href="/resume/">Résumé</a></li></ul></nav></header>
 <main id="content">${content}</main></div></body></html>\n`);
 }
 

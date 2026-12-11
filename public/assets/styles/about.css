@@ -284,12 +284,6 @@ main {
   padding-block: 5px;
 }
 
-.arrow {
-  margin-left: 3px;
-  font-family: var(--mono);
-  font-size: 11px;
-}
-
 .now-note {
   display: flex;
   align-items: baseline;

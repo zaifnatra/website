@@ -220,7 +220,7 @@ export function addCampsite({ scene, assets, coarse, interactive, onInteract, on
   const sign = group('Campsite direction', [6.9, 0, -5.9]);
   box(.085, 1.25, .085, wood, [0, .625, 0], sign);
   box(1.0, .25, .045, wood, [-.2, 1.13, .03], sign);
-  label('CAMP ↑', .84, .19, [-.2, 1.13, .057], sign);
+  label('CAMP', .84, .19, [-.2, 1.13, .057], sign);
 
   let effectTime = 0;
   return {

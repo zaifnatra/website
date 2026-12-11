@@ -4,7 +4,7 @@ import bombardierLogo from '../assets/logo-bombardier.png';
 import '../styles/folio.css';
 
 const base = import.meta.env.BASE_URL;
-const external = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label} <span aria-hidden="true">↗</span></a>`;
+const external = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 const tags = items => `<div class="tag-row">${items.map(item => `<span class="tag">${item}</span>`).join('')}</div>`;
 const dialogTop = (chapter, label) => `<div class="dialog-top"><span class="eyebrow">${chapter} / ${label}</span><button class="close-button" data-close aria-label="Close ${label.toLowerCase()}">×</button></div>`;
 
@@ -12,16 +12,16 @@ export const projects = [
   {
     title: 'Gear-Pack', image: 'project-gear-pack.jpg', kicker: 'Trip planning', featured: true,
     copy: 'A hiking app for planning routes, sharing gear lists, and organizing group trips.',
-    detail: 'I built the app around collaborative trips, a PostgreSQL backend, and an AI assistant that remembers each user across sessions. An iOS app is in progress with Expo and React Native.',
+    detail: 'I built shared trip planning, a PostgreSQL backend, and an AI assistant with memory across sessions. An iOS app is in progress with Expo and React Native.',
     tech: ['Next.js', 'TypeScript', 'Supabase', 'AI'],
-    links: [['https://gear-pack.vercel.app/', 'Explore Gear-Pack'], ['https://github.com/zaifnatra/gear-pack', 'Source code']],
+    links: [['https://gear-pack.vercel.app/', 'Open Gear-Pack'], ['https://github.com/zaifnatra/gear-pack', 'Source code']],
   },
   {
     title: 'mtl minted', image: 'project-mtl-minted.jpg', kicker: 'Best Use of Solana · McHacks 13 · US$1,000 microgrant', featured: true,
-    copy: 'A way for artists to mint and tokenize their creative identity on Solana. I wrote the Rust and Anchor programs behind minting, transfers, and transaction history.',
+    copy: 'A Solana app where artists can mint and transfer tokens. I wrote the Rust and Anchor programs behind minting, transfers, and transaction history.',
     detail: 'We won Best Use of Solana at McHacks 13, and our team won a US$1,000 microgrant for mtl minted.',
     tech: ['Rust', 'Anchor', 'Solana'],
-    links: [[`${base}projects/mtl-minted/`, 'Project story'], ['https://devpost.com/software/black-beauty', 'Devpost'], ['https://github.com/zaifnatra/solana', 'Source code']],
+    links: [[`${base}projects/mtl-minted/`, 'Project details'], ['https://devpost.com/software/black-beauty', 'Devpost'], ['https://github.com/zaifnatra/solana', 'Source code']],
   },
   {
     title: 'shorten.it', image: 'project-shorten-it.jpg', kicker: '3rd overall · Meta × MLH PE Hackathon',
@@ -37,19 +37,19 @@ export const projects = [
   },
   {
     title: 'EV prediction model', image: 'project-ev-model.jpg', kicker: 'Machine learning',
-    copy: 'Predicting electric vehicle specifications with scikit-learn, wrapped in a small Streamlit app so the model is easy to try.',
+    copy: 'A Streamlit app that predicts electric vehicle specifications using scikit-learn.',
     tech: ['Python', 'scikit-learn', 'Streamlit'],
     links: [['https://ev-prediction-zaifnatra.streamlit.app/', 'Try the model'], ['https://github.com/zaifnatra/ev-ml', 'Source code']],
   },
   {
-    title: 'heroes journey', image: 'project-heroes-journey.jpg', kicker: 'Built from scratch',
-    copy: 'A 2D puzzle adventure through a randomized maze. Written from scratch in Java.',
+    title: 'heroes journey', image: 'project-heroes-journey.jpg', kicker: 'Java game',
+    copy: 'A Java puzzle game with randomly generated mazes.',
     tech: ['Java', 'Game development'],
     links: [['https://github.com/zaifnatra/spaceus', 'Source code']],
   },
   {
     title: 'campus events', image: 'project-campus-events.jpg', kicker: 'Campus events',
-    copy: 'A place for students to find, organize, and get tickets to events on campus.',
+    copy: 'An app for finding campus events, organizing them, and booking tickets.',
     tech: ['Web application', 'Student project'],
     links: [['https://soen341-f25.onrender.com/', 'Open the app'], ['https://github.com/zaifnatra/SOEN341-F25', 'Source code']],
   },
@@ -85,10 +85,10 @@ const readerAnimations = new Map();
 function readerShell(kind) {
   return `<div class="folio-reader" data-folio="${kind}"><div class="folio-spread" id="${kind}-spread"></div>
     <nav class="folio-navigation" aria-label="${kind === 'projects' ? 'Project notebook' : 'Photo album'} pages">
-      <button type="button" data-folio-prev="${kind}" aria-controls="${kind}-spread"><span aria-hidden="true">←</span> Previous page</button>
+      <button type="button" data-folio-prev="${kind}" aria-controls="${kind}-spread">Previous page</button>
       <span class="folio-page-count" id="${kind}-page-count" role="status" aria-live="polite" aria-atomic="true"></span>
-      <button type="button" data-folio-next="${kind}" aria-controls="${kind}-spread">Next page <span aria-hidden="true">→</span></button>
-    </nav><p class="folio-keyboard-hint">E or → for next page · ← for previous page.</p></div>`;
+      <button type="button" data-folio-next="${kind}" aria-controls="${kind}-spread">Next page</button>
+    </nav><p class="folio-keyboard-hint">E or Right arrow: next page. Left arrow: previous page.</p></div>`;
 }
 
 function renderReader(kind, previousIndex, animate = true) {
@@ -101,8 +101,8 @@ function renderReader(kind, previousIndex, animate = true) {
   const imageLabel = project ? `${item.title} project screenshot` : item.alt;
   spread.innerHTML = `<figure class="folio-image-page ${project ? 'folio-project-image' : 'folio-photo-image'}">
     <span class="folio-page-eyebrow">${project ? 'Screenshot' : 'Photo'}</span>
-    <a href="${base}assets/images/${item.image}" target="_blank" rel="noopener noreferrer" aria-label="Open ${imageLabel}"><img src="${base}assets/images/${item.image}" alt="${imageLabel}" width="1200" height="900" decoding="async" /><span>View ${project ? 'screenshot' : 'photo'} ↗</span></a>
-    <figcaption>${String(index + 1).padStart(2, '0')} / ${project ? 'A project notebook' : 'Photos'}</figcaption>
+    <a href="${base}assets/images/${item.image}" target="_blank" rel="noopener noreferrer" aria-label="Open ${imageLabel}"><img src="${base}assets/images/${item.image}" alt="${imageLabel}" width="1200" height="900" decoding="async" /><span>View ${project ? 'screenshot' : 'photo'}</span></a>
+    <figcaption>${String(index + 1).padStart(2, '0')} / ${project ? 'Projects' : 'Photos'}</figcaption>
     </figure><article class="folio-text-page" aria-labelledby="${kind}-page-title"><span class="folio-page-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><p class="folio-kicker">${item.kicker}</p><h3 id="${kind}-page-title">${item.title}</h3><p class="folio-copy">${item.copy}</p>
     ${item.detail ? `<p class="folio-detail">${item.detail}</p>` : ''}
     ${project ? `${tags(item.tech)}<div class="portfolio-links">${item.links.map(([href, label]) => external(href, label)).join('')}</div>` : ''}
@@ -167,13 +167,13 @@ export function mountPortfolio() {
       <div class="experience-route">
         <article class="portfolio-entry portfolio-entry-current" data-experience="shopify">
           <div class="entry-heading"><div class="company-heading"><img class="company-logo" src="${shopifyLogo}" alt="" width="36" height="36" /><div><h3>Shopify</h3><p class="entry-meta">Software Engineering Intern · Streaming Infrastructure</p></div></div><span class="entry-date">Sep 2026 — present</span></div>
-          <p>I’ve become very familiar with Apache Flink and Apache Kafka on Shopify’s Streaming Infrastructure team. A lot of my work is about making deployments and the systems behind merchant analytics more reliable.</p>
+          <p>I work with Apache Flink and Kafka on Shopify’s Streaming Infrastructure team, improving deployments and merchant analytics systems.</p>
           <ul class="work-notes"><li>Enabled blue/green deployments for <strong>120+ production Flink pipelines</strong>, checking Kafka offset recovery and ClickHouse output consistency.</li><li>Rebuilt an Airflow Git update step with atomic, conflict-checked Python updates: recurring <strong>five-minute timeouts became a 23-second commit step</strong>.</li><li>Automated discovery of <strong>200+ environments across four Kubernetes clusters</strong> and standardized Flink configuration across 314 production and staging environments.</li></ul>
           ${tags(['Flink', 'Kafka', 'Python', 'Kubernetes', 'Helm'])}
         </article>
         <article class="portfolio-entry" data-experience="mlh">
           <div class="entry-heading"><div class="company-heading"><img class="company-logo" src="${metaLogo}" alt="" width="36" height="36" /><div><h3>Meta × MLH Fellowship</h3><p class="entry-meta">Production Engineering Fellow · Remote</p></div></div><span class="entry-date">Jun — Sep 2026</span></div>
-          <p>I learned Docker, Unix, and Linux during the fellowship. With mentorship from Meta production engineers, I built, deployed, monitored, and debugged real services.</p>
+          <p>I learned Docker, Unix, and Linux during the fellowship. With mentorship from Meta production engineers, I built, deployed, monitored, and debugged services.</p>
           <ul class="work-notes"><li>Built three validated Flask API endpoints and deployed Docker services behind NGINX on a Linux VPS.</li><li>Automated releases with GitHub Actions and nine integration tests; added <strong>16 Prometheus alert rules and a 14-panel Grafana dashboard</strong> with Discord paging.</li></ul>
           ${tags(['Docker', 'Unix', 'Linux', 'Flask', 'Prometheus', 'Grafana'])}
         </article>
@@ -193,10 +193,10 @@ export function mountPortfolio() {
         </section>
         <article class="portfolio-entry">
           <div class="entry-heading"><div><h3>Concordia University</h3><p class="entry-meta">Bachelor of Software Engineering · Montréal</p></div><span class="entry-date">Expected Jun 2028</span></div>
-          <p>Studying data structures, operating systems, data analytics, and web programming. Building plenty of things outside class, too.</p>
+          <p>Studying data structures, operating systems, data analytics, and web programming.</p>
         </article>
       </div>
-      <div class="portfolio-footer"><a class="text-link" href="/resume/" target="_blank" rel="noopener noreferrer">Read my résumé ↗</a><button class="text-link" data-open="projects-dialog">Next: projects →</button></div>
+      <div class="portfolio-footer"><a class="text-link" href="/resume/" target="_blank" rel="noopener noreferrer">Read my résumé</a><button class="text-link" data-open="projects-dialog">Next: projects</button></div>
     </dialog>
 
     <dialog id="projects-dialog" class="portfolio-dialog portfolio-dialog-wide folio-dialog" aria-labelledby="projects-title">
@@ -204,7 +204,7 @@ export function mountPortfolio() {
       <h2 id="projects-title">Projects</h2>
       <p class="dialog-lead">Personal projects and hackathon entries.</p>
       ${readerShell('projects')}
-      <div class="portfolio-footer"><a class="text-link" href="/projects/">All projects ↗</a><button class="text-link" data-open="outside-dialog">Next: outside →</button></div>
+      <div class="portfolio-footer"><a class="text-link" href="/projects/">All projects</a><button class="text-link" data-open="outside-dialog">Next: outside</button></div>
     </dialog>
 
     <dialog id="outside-dialog" class="portfolio-dialog portfolio-dialog-wide folio-dialog" aria-labelledby="outside-title">
@@ -212,17 +212,17 @@ export function mountPortfolio() {
       <h2 id="outside-title">Outside</h2>
       <p class="dialog-lead">Photos from hiking, running, camping, and golf.</p>
       ${readerShell('outside')}
-      <div class="portfolio-footer"><button class="text-link" data-open="contact-dialog">Contact me →</button><a class="text-link" href="/outside/">Read more ↗</a></div>
+      <div class="portfolio-footer"><button class="text-link" data-open="contact-dialog">Contact me</button><a class="text-link" href="/outside/">Read more</a></div>
     </dialog>
 
     <dialog id="contact-dialog" class="portfolio-dialog" aria-labelledby="contact-title">
       ${dialogTop('04', 'Contact')}
       <h2 id="contact-title">Contact</h2>
       <p class="dialog-lead">Email me about work, projects, or hiking.</p>
-      <a class="contact-address" href="mailto:huzaifafareed817@gmail.com">huzaifafareed817@gmail.com <span aria-hidden="true">↗</span></a>
-      <div class="contact-links">${external('https://github.com/zaifnatra', 'GitHub')}${external('https://linkedin.com/in/huzaifa-fareed', 'LinkedIn')}<a href="/resume/" target="_blank" rel="noopener noreferrer">Résumé <span aria-hidden="true">↗</span></a></div>
+      <a class="contact-address" href="mailto:huzaifafareed817@gmail.com">huzaifafareed817@gmail.com</a>
+      <div class="contact-links">${external('https://github.com/zaifnatra', 'GitHub')}${external('https://linkedin.com/in/huzaifa-fareed', 'LinkedIn')}<a href="/resume/" target="_blank" rel="noopener noreferrer">Résumé</a></div>
       <p class="contact-location"><span class="eyebrow">Based in</span><br>Montréal, Québec</p>
-      <div class="portfolio-footer"><a class="text-link" href="/about/">Read more ↗</a><button class="text-link" data-close>Back to the trail →</button></div>
+      <div class="portfolio-footer"><a class="text-link" href="/about/">Read more</a><button class="text-link" data-close>Back to the clearing</button></div>
     </dialog>
   `);
   mountReaders();
@@ -238,7 +238,7 @@ export function mountPortfolio() {
         ${dialogTop('01', title)}
         <h2 id="experience-${key}-title">${title}</h2>
         ${detail.outerHTML}
-        <div class="portfolio-footer"><button class="text-link" data-open="experience-dialog">All experience ↗</button><button class="text-link" data-close>Back to the trail →</button></div>
+        <div class="portfolio-footer"><button class="text-link" data-open="experience-dialog">All experience</button><button class="text-link" data-close>Back to the clearing</button></div>
       </dialog>
     `);
   }

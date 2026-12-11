@@ -266,7 +266,7 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   // Trail direction fingerboards, close enough to inspect while walking.
   const directionGroup=new THREE.Group();directionGroup.position.set(.9,0,-13.8);scene.add(directionGroup);
   box(.17,2.45,.17,darkWood,[0,1.2,0],directionGroup);
-  for(const [text,y] of [['ALGONQUIN PEAK  ↗',2.13],['LAKE COLDEN  ↗',1.77]]){
+  for(const [text,y] of [['ALGONQUIN PEAK',2.13],['LAKE COLDEN',1.77]]){
     const signTex=texture(1024,(ctx,s)=>{ctx.fillStyle='#354b35';ctx.fillRect(0,0,s,s);ctx.fillStyle='#f4edce';ctx.font='bold 70px Cabin';ctx.textAlign='center';ctx.translate(s/2,s/2);ctx.scale(1,7);ctx.fillText(text,0,23);});
     box(2.2,.3,.09,darkWood,[.4,y,.02],directionGroup);mesh(new THREE.PlaneGeometry(2.16,.28),material({map:signTex,roughness:1}),[.4,y,.07],directionGroup);
   }
@@ -298,7 +298,7 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
       ctx.fillStyle='#79816d';ctx.font='26px Cabin';ctx.fillText(number,38,83);ctx.fillStyle='#26392e';ctx.font='400 45px "Bree Serif"';ctx.fillText(name,35,194);
       ctx.font='25px Cabin';const words=copy.split(' ');let line='',y=270;for(const word of words){if(ctx.measureText(line+word).width>400){ctx.fillText(line,37,y);line='';y+=37;}line+=word+' ';}ctx.fillText(line,37,y);
       ctx.strokeStyle='#b6b6a1';ctx.lineWidth=1;for(let k=0;k<5;k++){ctx.beginPath();ctx.moveTo(38,390+k*28);ctx.lineTo(420-(k%2)*70,390+k*28);ctx.stroke();}
-      ctx.fillStyle='#596951';ctx.font='24px Cabin';ctx.fillText('READ EXPERIENCE ↗',37,578);
+      ctx.fillStyle='#596951';ctx.font='24px Cabin';ctx.fillText('READ EXPERIENCE',37,578);
     });
     const fieldNote=pinPaper(workBoard,(i-1)*.85,1.48,.105,.77,1.01,note,(i-1)*.025);
     workBoard.updateWorldMatrix(true,true);
@@ -334,7 +334,7 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
     ctx.fillStyle='#66765e';ctx.font='25px Cabin';ctx.fillText(`PROJECT ${String(projectPage+1).padStart(2,'0')} / ${projects.length}`,55,88);
     ctx.fillStyle='#233e30';ctx.font='400 55px "Bree Serif"';wrapText(ctx,project.title,55,180,570,65,2);
     ctx.font='29px Cabin';wrapText(ctx,project.copy,55,340,560,45,7);
-    ctx.fillStyle='#805e36';ctx.font='25px Cabin';ctx.fillText('READ THIS PROJECT ↗',55,790);
+    ctx.fillStyle='#805e36';ctx.font='25px Cabin';ctx.fillText('READ PROJECT',55,790);
     ctx.fillStyle='#d7dacd';ctx.fillRect(755,110,585,545);
     const img=folioImages.get(project.image);if(img)drawImageFit(ctx,img,755,110,585,545);
     ctx.fillStyle='#334b39';ctx.font='28px Cabin';wrapText(ctx,project.kicker,760,710,570,38,2);
@@ -376,21 +376,21 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
     setPage(kind,before+delta,true);
     onPageChange(kind,kind==='projects'?projectPage:outsidePage);
   }
-  pageButton(notebook,-.35,-.33,.112,'← PREV','projects-prev',()=>turnPage('projects',-1));
-  pageButton(notebook,.35,-.33,.112,'NEXT →','projects-next',()=>turnPage('projects',1));
+  pageButton(notebook,-.35,-.33,.112,'PREV','projects-prev',()=>turnPage('projects',-1));
+  pageButton(notebook,.35,-.33,.112,'NEXT','projects-next',()=>turnPage('projects',1));
   // A small enamel cup and pencil make this feel like a notebook someone left open.
   const enamel=material({color:'#bbc9bc',roughness:.38,metalness:.2});mesh(new THREE.CylinderGeometry(.11,.09,.18,20),enamel,[.98,.88,0],projectsBench);
   const mugInside=mesh(new THREE.CircleGeometry(.09,20),material({color:'#3d4131',roughness:1}),[.98,.976,0],projectsBench);mugInside.rotation.x=-Math.PI/2;
   const handle=mesh(new THREE.TorusGeometry(.075,.015,8,16),enamel,[1.11,.89,0],projectsBench);handle.rotation.y=Math.PI/2;
   const pencil=mesh(new THREE.CylinderGeometry(.009,.009,.32,6),material({color:'#a88840',roughness:.8}),[-1,.8,.06],projectsBench);pencil.rotation.z=1.3;
-  const benchLabel=panelTexture(1200,150,(ctx,w,h)=>{ctx.fillStyle='#43503b';ctx.fillRect(0,0,w,h);ctx.fillStyle='#e7dfc7';ctx.font='400 63px "Bree Serif"';ctx.fillText('PROJECTS',45,96);ctx.font='26px Cabin';ctx.fillText('OPEN PROJECTS ↗',520,91);});
+  const benchLabel=panelTexture(1200,150,(ctx,w,h)=>{ctx.fillStyle='#43503b';ctx.fillRect(0,0,w,h);ctx.fillStyle='#e7dfc7';ctx.font='400 63px "Bree Serif"';ctx.fillText('PROJECTS',45,96);ctx.font='26px Cabin';ctx.fillText('OPEN PROJECTS',520,91);});
   mesh(new THREE.PlaneGeometry(2.4,.3),material({map:benchLabel,roughness:1}),[0,.59,.335],projectsBench).castShadow=false;
   interactive(projectsBench,'projects','Open the project notebook',[5,1.05,-3]);
 
   const outsideStand=new THREE.Group();outsideStand.position.set(4,0,3);outsideStand.rotation.y=-1.65;scene.add(outsideStand);
   for(const x of [-.58,.58])box(.1,1.98,.1,darkWood,[x,.99,0],outsideStand);
   box(1.75,1.46,.08,wood,[0,1.43,0],outsideStand);
-  const outsideTitle=panelTexture(1000,150,(ctx,w,h)=>{ctx.fillStyle='#364636';ctx.fillRect(0,0,w,h);ctx.fillStyle='#e9dfc4';ctx.font='400 63px "Bree Serif"';ctx.fillText('OUTSIDE',40,99);ctx.font='23px Cabin';ctx.fillText('HIKING, RUNNING & MORE',420,94);});
+  const outsideTitle=panelTexture(1000,150,(ctx,w,h)=>{ctx.fillStyle='#364636';ctx.fillRect(0,0,w,h);ctx.fillStyle='#e9dfc4';ctx.font='400 63px "Bree Serif"';ctx.fillText('OUTSIDE',40,99);ctx.font='23px Cabin';ctx.fillText('PHOTOS',420,94);});
   pinPaper(outsideStand,0,2.05,.075,1.65,.2,outsideTitle);
   // The photo album sits clearly in front of its board, including its caption.
   const albumFrame=box(1.55,1.02,.025,paper,[0,1.38,.09],outsideStand);
@@ -406,9 +406,9 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   paintOutside();
   mesh(new THREE.PlaneGeometry(1.49,.98),material({map:albumTex,roughness:1}),[0,1.38,.125],outsideStand).castShadow=false;
   albumFrame.castShadow=false;
-  pageButton(outsideStand,-.52,.79,.13,'← PREV','outside-prev',()=>turnPage('outside',-1));
-  pageButton(outsideStand,.52,.79,.13,'NEXT →','outside-next',()=>turnPage('outside',1));
-  interactive(outsideStand,'outside','Read this photo story',[4,1.45,3]);
+  pageButton(outsideStand,-.52,.79,.13,'PREV','outside-prev',()=>turnPage('outside',-1));
+  pageButton(outsideStand,.52,.79,.13,'NEXT','outside-next',()=>turnPage('outside',1));
+  interactive(outsideStand,'outside','Read about this photo',[4,1.45,3]);
 
   // Floating pollen catches the afternoon light, with subdued motion.
   const motesGeo=new THREE.BufferGeometry();const motePositions=new Float32Array(180*3);

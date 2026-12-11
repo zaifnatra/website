@@ -59,7 +59,7 @@ $('#trail-map').innerHTML = `<svg viewBox="0 0 460 510" xmlns="http://www.w3.org
 <g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M127 95 144 137 164 164" stroke="#667b69" stroke-width="3"/><path d="M164 164 150 209 127 248 115 286 97 325" stroke="#587b96" stroke-width="3"/><path d="M127 248 87 259 63 289" stroke="#587b96" stroke-width="2" stroke-dasharray="4 5"/><path d="M164 164 204 176 224 213 268 230" stroke="#667b69" stroke-width="3"/><path d="M268 230 292 265 287 299 278 330 275 362 280 405" stroke="#ba9657" stroke-width="3"/></g>
 <g fill="#e7eadd" stroke="#65775c" stroke-width="2"><circle cx="164" cy="164" r="4"/><circle cx="268" cy="230" r="5"/><circle cx="280" cy="405" r="5"/></g><circle cx="127" cy="95" r="10" fill="#ac7047" fill-opacity=".15"/><circle cx="127" cy="95" r="5" fill="#ac7047" stroke="#fff7e6" stroke-width="2"/>
 <g font-family="sans-serif" fill="#40513e"><text x="148" y="87" font-size="14" font-weight="600">Adirondak Loj</text><text x="148" y="103" font-size="8" letter-spacing="1.4">YOU ARE HERE</text><text x="36" y="176" font-size="9" fill="#7c8a75">Heart Lake</text><text x="179" y="151" font-size="8" fill="#7c8a75">Trail junction</text><text x="281" y="229" font-size="12">Marcy Dam</text><text x="300" y="290" font-size="10">Avalanche Pass</text><text x="313" y="350" font-size="10">Avalanche Lake</text><text x="301" y="421" font-size="12">Lake Colden</text><text x="46" y="349" font-size="12">Algonquin Peak</text><text x="24" y="278" font-size="9">Wright Peak</text><text x="310" y="188" font-size="8" letter-spacing="1.5" fill="#9ba48c">HIGH PEAKS</text><text x="310" y="201" font-size="8" letter-spacing="1.5" fill="#9ba48c">WILDERNESS</text></g>
-<path d="m97 317-5 9h10Zm-34-35-4 7h8Z" fill="#5c7055"/><g transform="translate(401 47)" fill="#60735b"><text x="0" y="0" font-size="9" text-anchor="middle">N</text><path d="m0 10-5 19 5-4 5 4Z"/></g><path d="M25 471h410" stroke="#bcc6ad"/><text x="25" y="492" font-family="sans-serif" font-size="8" fill="#7c8771" letter-spacing="1">ILLUSTRATED OVERVIEW · NOT TO SCALE</text></svg>`;
+<path d="m97 317-5 9h10Zm-34-35-4 7h8Z" fill="#5c7055"/><g transform="translate(401 47)" fill="#60735b"><text x="0" y="0" font-size="9" text-anchor="middle">N</text><path d="M0 10v19" fill="none" stroke="#60735b" stroke-width="2"/></g><path d="M25 471h410" stroke="#bcc6ad"/><text x="25" y="492" font-family="sans-serif" font-size="8" fill="#7c8771" letter-spacing="1">ILLUSTRATED OVERVIEW · NOT TO SCALE</text></svg>`;
 
 async function enterTrail() {
   if (busy || walking) return;
@@ -85,7 +85,7 @@ async function enterTrail() {
     document.body.classList.add('walking');
     $('.scene-hud').hidden = false;
     $('#footer-location').textContent = 'Adirondak Loj';
-    $('#footer-note').textContent = 'Adirondak Loj · a personal interpretation';
+    $('#footer-note').textContent = '3D recreation';
     window.scrollTo(0, 0);
     scene.start(); scene.resize(); scene.setLookEnabled(!document.querySelector('dialog[open]'));
     canvas.focus({ preventScroll: true });
@@ -159,7 +159,7 @@ function showEntry(entry) {
   const heading = document.createElement('h3'); heading.textContent = `Good to see you, ${entry.name}.`;
   const destination = document.createElement('p'); destination.textContent = `${entry.destination} · ${new Date(entry.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
   const note = document.createElement('p'); note.textContent = entry.note;
-  const edit = document.createElement('button'); edit.className = 'text-link'; edit.textContent = 'Write a new entry ↗';
+  const edit = document.createElement('button'); edit.className = 'text-link'; edit.textContent = 'Write a new entry';
   edit.addEventListener('click', () => { saved.hidden = true; $('#register-form').hidden = false; $('#visitor-name').focus(); });
   const clear = document.createElement('button'); clear.className = 'text-link clear-entry'; clear.textContent = 'Clear this entry';
   clear.addEventListener('click', () => { try { localStorage.removeItem('loj-trail-register'); } catch { /* In-memory entry can still be cleared. */ } saved.hidden = true; saved.replaceChildren(); $('#register-form').hidden = false; $('#register-form').reset(); notify('Your local register entry has been cleared.'); });
@@ -207,7 +207,7 @@ async function toggleSound() {
     $('#sound-button').setAttribute('aria-label', soundEnabled ? 'Mute ambient sound' : 'Enable ambient sound');
     $('#sound-waves').setAttribute('d', soundEnabled ? 'M17 8q4 4 0 8m3-11q7 7 0 14' : 'm17 9 5 6m0-6-5 6');
     clearInterval(birdTimer); if (soundEnabled) { bird(); birdTimer = setInterval(bird, 4300); }
-  } catch { notify('Sound is unavailable in this browser. You can still explore the trail.'); }
+  } catch { notify('Sound is unavailable in this browser.'); }
 }
 $('#sound-button').addEventListener('click', toggleSound);
 document.addEventListener('visibilitychange', () => {
