@@ -2,6 +2,7 @@ import './styles/theme.css';
 import { mountPortfolio, setPortfolioPage } from './ui/portfolio.js';
 import { mountMinimap } from './ui/minimap.js';
 import './styles/type-layout.css';
+import './styles/camera.css';
 mountPortfolio();
 
 const $ = (selector) => document.querySelector(selector);
@@ -17,10 +18,22 @@ let audioGain;
 let soundEnabled = false;
 let birdTimer;
 let lastHudUpdate = 0;
+const welcome = $('#welcome-note');
+function visitCamp() {
+  scene.visitCampsite();
+  canvas.focus({ preventScroll: true });
+}
 const minimap = mountMinimap({ onOpen: id => {
-  if(id==='campsite'){scene?.visitCampsite();$('#welcome-note').classList.add('dismissed');canvas.focus({preventScroll:true});notify('Camp. Click the tent, fire, coffee or lantern when nearby.');}
+  if (id === 'campsite') visitCamp();
   else openDialog(`${id}-dialog`);
-}, onTime: mode=>scene?.setTime(mode) });
+} });
+$('[data-camp-visit]').addEventListener('click', visitCamp);
+const time = $('[data-camp-time]');
+time.addEventListener('click', () => {
+  const evening = time.classList.toggle('evening');
+  time.querySelector('span').textContent = evening ? 'Daylight' : 'Dusk';
+  scene.setTime(evening ? 'evening' : 'day');
+});
 document.addEventListener('portfolio-page-change', event => scene?.setPage?.(event.detail.kind,event.detail.index));
 const motion = $('#motion-toggle');
 motion.checked = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,6 +48,8 @@ function openDialog(id) {
   const dialog = document.getElementById(id);
   if (!dialog) return;
   document.querySelectorAll('dialog[open]').forEach(open => { if (open !== dialog) open.close(); });
+  if (id === 'controls-dialog') $('#camera-status').textContent = '';
+  stopTouch();
   scene?.setLookEnabled(false);
   if (document.pointerLockElement) document.exitPointerLock();
   if (!dialog.open) dialog.showModal();
@@ -64,6 +79,7 @@ $('#trail-map').innerHTML = `<svg viewBox="0 0 460 510" xmlns="http://www.w3.org
 async function enterTrail() {
   if (busy || walking) return;
   busy = true;
+  progress(1, 'Starting the trail…');
   $('#loading').hidden = false;
   $('#enter-button').disabled = true;
   try {
@@ -75,11 +91,12 @@ async function enterTrail() {
       const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
       engine = instance.exports;
       engine.reset();
-      scene = await createTrailScene({ canvas, engine, onNotice: notify, onInteract: (id,index) => { if(index!==undefined)setPortfolioPage(id,index); openDialog(`${id}-dialog`); }, onPageChange: (kind,index) => setPortfolioPage(kind,index) });
+      scene = await createTrailScene({ canvas, engine, onExplore: () => { welcome.hidden = true; }, onProgress: progress, onNotice: notify, onInteract: (id,index) => { if(index!==undefined)setPortfolioPage(id,index); openDialog(`${id}-dialog`); }, onPageChange: (kind,index) => setPortfolioPage(kind,index) });
 
     }
-    engine.set_bob(Number(motion.checked));
-    scene.setReducedMotion(!motion.checked);
+    if (!welcome.hidden) scene.reset();
+    if (time.classList.contains('evening')) scene.setTime('evening');
+    applyCamera();
     walking = true;
     canvas.inert = false; canvas.tabIndex = 0;
     document.body.classList.add('walking');
@@ -104,6 +121,9 @@ canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   exitTrail();
   scene?.dispose(); scene = null;
+  $('#hdr').checked = false;
+  welcome.hidden = false;
+  $('#controls-dialog').close();
   notify('The graphics connection was interrupted. You can enter the trail again.');
 });
 
@@ -112,46 +132,184 @@ function exitTrail() {
   canvas.inert = true; canvas.tabIndex = -1;
   scene?.stop();
   cancelAnimationFrame(hudFrame);
-  document.body.classList.remove('walking');
+  document.body.classList.remove('walking', 'immersive');
   $('.scene-hud').hidden = true;
   $('#footer-location').textContent = 'Lake Colden, looking toward Avalanche Pass';
   $('#footer-note').textContent = 'Photo by Thomas Piaget';
   $('#enter-button').focus({ preventScroll: true });
 }
-function updateHud() {
+function updateHud(now = performance.now()) {
   if (!walking) return;
+  hudFrame = requestAnimationFrame(updateHud);
+  if (!welcome.hidden || now - lastHudUpdate < 65 || document.querySelector('dialog[open]')) return;
+  lastHudUpdate = now;
   $('#walk-distance').textContent = Math.floor(engine.get_distance());
   const interaction = scene.getInteraction?.();
   $('#interact-button').hidden = !interaction;
   if (interaction) $('#interaction-label').textContent = interaction.label;
-  if (engine.get_distance() > 1.5) $('#welcome-note').classList.add('dismissed');
-  const bearing = ((-engine.get_yaw() * 180 / Math.PI) % 360 + 360) % 360;
-  $('#heading').textContent = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(bearing / 45) % 8];
-  if (performance.now() - lastHudUpdate > 80) {
-    lastHudUpdate = performance.now();
-    minimap.update({ x: engine.get_x(), z: engine.get_z(), yaw: engine.get_yaw() });
-  }
-  hudFrame = requestAnimationFrame(updateHud);
+  minimap.update({ x: engine.get_x(), z: engine.get_z(), yaw: engine.get_yaw() });
 }
 $('#enter-button').addEventListener('click', enterTrail);
 $('#exit-button').addEventListener('click', exitTrail);
-$('#experience-button').addEventListener('click', () => { if (!walking) enterTrail(); else { scene.reset(); $('#welcome-note').classList.remove('dismissed'); } });
-$('#wander-button').addEventListener('click', () => { $('#welcome-note').classList.add('dismissed'); canvas.focus({ preventScroll: true }); });
-$('#reset-button').addEventListener('click', () => { scene?.reset(); engine?.set_bob(Number(motion.checked)); $('#welcome-note').classList.remove('dismissed'); notify('View reset.'); });
+$('#experience-button').addEventListener('click', () => walking ? resetView() : enterTrail());
+$('#wander-button').addEventListener('click', () => {
+  canvas.focus({ preventScroll: true });
+  scene.explore();
+  scene.lockMouse();
+});
+function resetView() {
+  $('#interact-button').hidden = true;
+  welcome.hidden = false;
+  scene.reset();
+}
+$('#reset-button').addEventListener('click', resetView);
 $('#interact-button').addEventListener('click', () => scene?.interact());
-motion.addEventListener('change', () => { engine?.set_bob(Number(motion.checked)); scene?.setReducedMotion?.(!motion.checked); });
+function progress(step, message) {
+  $('#load-progress').value = step;
+  $('#loading small').textContent = message;
+}
+const panel = $('#controls-dialog');
+let resumeLocked = false;
+panel.querySelector('.primary-button').addEventListener('click', () => {
+  if (resumeLocked) scene.lockMouse();
+});
+const hdr = $('#hdr');
+const highRange = matchMedia('(dynamic-range: high)');
+const fullscreen = $('#fullscreen');
+function applyCamera() {
+  const exposure = $('#exposure').valueAsNumber;
+  $('#stops').textContent = `${exposure > 0 ? '+' : ''}${exposure} EV`;
+  $('#torch-button').setAttribute('aria-pressed', String($('#torch').checked));
+  scene.configure({
+    exposure, lens: $('#lens').valueAsNumber, movement: $('#movement').valueAsNumber,
+    sharpness: $('#sharpness').valueAsNumber, quality: $('#quality').value,
+    torch: $('#torch').checked, gi: $('#gi').checked, shafts: $('#shafts').checked,
+    reflections: $('#reflections').checked, motion: motion.checked
+  });
+  showDimensions();
+}
+function showDimensions() {
+  $('#dimensions').textContent = `${canvas.width} × ${canvas.height} · JPEG`;
+}
+window.addEventListener('resize', () => requestAnimationFrame(showDimensions));
+panel.addEventListener('input', event => {
+  if (event.target === hdr) return;
+  if (event.target.id === 'sound') toggleSound();
+  else applyCamera();
+});
+$('#torch-button').addEventListener('click', () => $('#torch').click());
+$('#restart').addEventListener('click', () => { resetView(); panel.close(); });
+$('#still').addEventListener('click', () => {
+  scene.saveStill(blob => {
+    if (!blob) {
+      $('#camera-status').textContent = 'Could not save the image. Try a lower quality setting.';
+      return;
+    }
+    const link = document.createElement('a');
+    link.download = `adirondak-loj-${Date.now()}.jpg`;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    $('#camera-status').textContent = 'Still captured without controls.';
+  });
+});
+fullscreen.hidden = !document.fullscreenEnabled;
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    if (panel.open) $('#camera-status').textContent = 'Full screen unavailable.';
+    else notify('Full screen unavailable.');
+  }
+}
+fullscreen.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', () => {
+  fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+});
+function checkDisplay() {
+  hdr.disabled = !highRange.matches || !navigator.gpu;
+  if (hdr.disabled && hdr.checked) {
+    hdr.checked = false;
+    scene?.setHDR(null);
+  }
+  $('#display').textContent = hdr.disabled ? 'SDR output only' : hdr.checked ? 'Extended range' : 'HDR display';
+}
+checkDisplay();
+highRange.addEventListener('change', checkDisplay);
+hdr.addEventListener('change', async () => {
+  if (!hdr.checked) {
+    scene.setHDR(null);
+    checkDisplay();
+    return;
+  }
+  const current = scene;
+  hdr.disabled = true;
+  function fallback() {
+    if (scene !== current) return;
+    current.setHDR(null);
+    hdr.checked = false;
+    hdr.disabled = true;
+    $('#display').textContent = 'HDR unavailable';
+  }
+  try {
+    const { createHDR } = await import('./scene/hdr.js');
+    const view = await createHDR(canvas, fallback);
+    if (scene === current && hdr.checked) current.setHDR(view);
+    else view.dispose();
+    checkDisplay();
+  } catch { fallback(); }
+});
+document.addEventListener('pointerlockchange', () => {
+  resumeLocked = !document.pointerLockElement && document.body.classList.contains('immersive');
+  document.body.classList.toggle('immersive', document.pointerLockElement === canvas);
+  if (walking && !document.pointerLockElement && !document.querySelector('dialog[open]')) openDialog(panel.id);
+});
+window.addEventListener('keydown', event => {
+  if (!walking || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+      document.querySelector('dialog[open]') || event.target.closest?.('input,textarea,select')) return;
+  if (event.code === 'Escape') {
+    event.preventDefault();
+    openDialog(panel.id);
+  } else if (event.code === 'KeyF') {
+    if (event.shiftKey) toggleFullscreen();
+    else $('#torch').click();
+  } else if (event.code === 'KeyG') {
+    $('#gi').click();
+    notify($('#gi').checked ? 'Bounced light on.' : 'Bounced light off.');
+  }
+});
+panel.addEventListener('close', () => { resumeLocked = false; });
 $('#register-map').addEventListener('click', () => { $('#register-dialog').close(); openDialog('map-dialog'); });
 
-const touchKeys = new Set();
-function moveTouch() {
-  scene?.setMovement(Number(touchKeys.has('forward')) - Number(touchKeys.has('back')), Number(touchKeys.has('right')) - Number(touchKeys.has('left')));
+const pad = $('.touch-controls');
+let finger = null;
+function moveTouch(event) {
+  if (finger !== event.pointerId) return;
+  const bounds = pad.getBoundingClientRect();
+  const x = event.clientX - bounds.left - bounds.width / 2;
+  const y = event.clientY - bounds.top - bounds.height / 2;
+  const scale = Math.max(36, Math.hypot(x, y));
+  pad.style.setProperty('--x', `${x / scale * 28}px`);
+  pad.style.setProperty('--y', `${y / scale * 28}px`);
+  scene.setMovement(-y / scale, x / scale);
 }
-document.querySelectorAll('[data-move]').forEach(button => {
-  button.addEventListener('pointerdown', event => { event.preventDefault(); button.setPointerCapture(event.pointerId); touchKeys.add(button.dataset.move); moveTouch(); });
-  const release = () => { touchKeys.delete(button.dataset.move); moveTouch(); };
-  button.addEventListener('pointerup', release); button.addEventListener('pointercancel', release); button.addEventListener('lostpointercapture', release);
+function stopTouch() {
+  finger = null;
+  pad.style.removeProperty('--x');
+  pad.style.removeProperty('--y');
+  scene?.setMovement(0, 0);
+}
+pad.addEventListener('pointerdown', event => {
+  if (finger !== null) return;
+  event.preventDefault();
+  finger = event.pointerId;
+  pad.setPointerCapture(finger);
+  moveTouch(event);
 });
-window.addEventListener('blur', () => { touchKeys.clear(); moveTouch(); });
+pad.addEventListener('pointermove', moveTouch);
+pad.addEventListener('lostpointercapture', stopTouch);
+window.addEventListener('blur', stopTouch);
 
 function showEntry(entry) {
   const saved = $('#saved-entry');
@@ -207,7 +365,11 @@ async function toggleSound() {
     $('#sound-button').setAttribute('aria-label', soundEnabled ? 'Mute ambient sound' : 'Enable ambient sound');
     $('#sound-waves').setAttribute('d', soundEnabled ? 'M17 8q4 4 0 8m3-11q7 7 0 14' : 'm17 9 5 6m0-6-5 6');
     clearInterval(birdTimer); if (soundEnabled) { bird(); birdTimer = setInterval(bird, 4300); }
-  } catch { notify('Sound is unavailable in this browser.'); }
+  } catch {
+    if (panel.open) $('#camera-status').textContent = 'Sound is unavailable in this browser.';
+    else notify('Sound is unavailable in this browser.');
+  }
+  $('#sound').checked = soundEnabled;
 }
 $('#sound-button').addEventListener('click', toggleSound);
 document.addEventListener('visibilitychange', () => {

@@ -1,25 +1,27 @@
 import * as THREE from 'three';
+import { createOptics } from './optics.js';
 import { addCampsite } from './campsite.js';
 import { addWinterDetails } from './seasonal.js';
 import { projects, hobbies } from '../ui/portfolio.js';
 
 // An authored woodland clearing, informed by the Loj. This is not surveyed geometry.
-export async function createTrailScene({ canvas, engine, onInteract = () => {}, onPageChange = () => {}, onReady = () => {}, onNotice = () => {}, onError = () => {} }) {
+export async function createTrailScene({ canvas, engine, onExplore, onInteract = () => {}, onPageChange = () => {}, onProgress = () => {}, onNotice = () => {}, onError = () => {} }) {
   // Canvas labels are baked once; load their faces before creating textures.
   await Promise.allSettled([
     document.fonts.load('400 32px "Bree Serif"'),
     document.fonts.load('400 24px Cabin'),
     document.fonts.load('700 24px Cabin'),
   ]);
+  onProgress(2, 'Preparing the forest…');
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   } catch (error) {
     onError(error);
     throw error;
   }
   const coarse = matchMedia('(pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.35 : 1.8));
+
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -27,13 +29,15 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   renderer.toneMappingExposure = .95;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#aec1bf');
-  scene.fog = new THREE.FogExp2('#87927d', 0.0035);
+  scene.fog = new THREE.FogExp2('#acb5a6', .009);
   const camera = new THREE.PerspectiveCamera(66, 1, 0.08, 230);
   camera.rotation.order = 'YXZ';
-  const skyLight = new THREE.HemisphereLight('#dbe7ea', '#635a3b', 1.65);
+  const skyLight = new THREE.HemisphereLight('#dfedff', '#806849', 1.42);
   scene.add(skyLight);
-  const sun = new THREE.DirectionalLight('#fff2cf', 2.5);
-  sun.position.set(-28, 36, 17);
+  const sun = new THREE.DirectionalLight('#ffe1ae', 3.7);
+  sun.position.set(-19, 17, -40);
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
   sun.castShadow = true;
   sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 42, bottom: -36, near: 1, far: 120 });
@@ -196,6 +200,29 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
     let x=range(-24,24),z=range(-34,15);if(Math.abs(x)<9&&z>-20&&z<10)x=(x<0?-1:1)*range(8.9,12.5);
     dummy.position.set(x,range(-.1,.15),z);dummy.rotation.set(random()*3,random()*3,random()*3);dummy.scale.set(range(.16,.7),range(.12,.4),range(.2,.8));dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
   }
+  // Fallen leaves with a raised midrib catch the low light on the gravel.
+  const fallenLeaf = new THREE.BufferGeometry();
+  fallenLeaf.setAttribute('position', new THREE.Float32BufferAttribute([
+    0,0,-.55, -.32,0,.06, 0,.12,.09, .32,0,.06, 0,0,.58
+  ], 3));
+  fallenLeaf.setIndex([0,1,2, 0,2,3, 1,4,2, 2,4,3]);
+  fallenLeaf.computeVertexNormals();
+  assets.add(fallenLeaf);
+  const litter = new THREE.InstancedMesh(fallenLeaf, material({side:THREE.DoubleSide, roughness:.9}), coarse ? 550 : 1250);
+  const autumn = ['#734425','#b57632','#7b321b','#a48a4c','#675637'].map(c => new THREE.Color(c));
+  for (let i=0; i<litter.count; i++) {
+    const x = range(-8,8), z = range(-12,7), size = range(.06,.17);
+    const onPath = z < 1 && x > -2 - .4*z && x < 2 - .18*z;
+    const onLot = (x/8)**2 + ((z-2)/7)**2 < 1;
+    dummy.position.set(x, onPath ? .006 : onLot ? -.014 : -.04, z);
+    dummy.scale.set(size, size, size);
+    dummy.rotation.set(0,range(0,6.28),0);
+    dummy.updateMatrix();
+    litter.setMatrixAt(i,dummy.matrix);
+    litter.setColorAt(i,autumn[i % autumn.length]);
+  }
+  litter.receiveShadow = true;
+  scene.add(litter);
   // Weathered, open-sided timber register at the entrance to the foot trail.
   const woodTex=texture(512,(ctx,s)=>{
     ctx.fillStyle='#7c6448';ctx.fillRect(0,0,s,s);
@@ -213,6 +240,11 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   box(4.14,1.68,.12,darkWood,[0,1.82,0],kiosk);
   for(let p=0;p<16;p++)box(.245,1.68,.045,wood,[-1.94+p*.258,1.82,.085],kiosk);
   // Roof slopes toward both sides and projects beyond the board.
+  const lampShade = material({ color: '#674e36', emissive: '#ffcd85', emissiveIntensity: 0 });
+  box(.72, .05, .12, lampShade, [0, 2.73, 1.35], kiosk);
+  const registerLight = new THREE.PointLight('#ffbc70', 0, 4);
+  registerLight.position.set(0, 2.64, 1.35);
+  kiosk.add(registerLight);
   const roofMat=material({color:'#40473c',roughness:.91});
   for(const side of [-1,1]){const roof=box(2.72,.12,3.0,roofMat,[side*1.25,3.13,.55],kiosk);roof.rotation.z=-side*.2;}
   box(4.9,.32,.12,wood,[0,2.9,2.03],kiosk);box(4.9,.13,.12,wood,[0,2.87,-.95],kiosk);
@@ -349,7 +381,7 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   let pageTurn=null;
   function startPageTurn(direction){
     turningLeafTex.image.getContext('2d').drawImage(journalTex.image,direction>0?700:0,0,700,940,0,0,700,940);turningLeafTex.needsUpdate=true;
-    leaf.rotation.y=direction>0?0:-Math.PI;leaf.visible=true;pageTurn={start:performance.now(),direction};
+    leaf.rotation.y=direction>0?0:-Math.PI;leaf.visible=true;pageTurn={start:elapsed,direction};
   }
   function pageButton(parent,x,y,z,label,id,action){
     const tex=panelTexture(450,180,(ctx,w,h)=>{ctx.fillStyle='#344d3e';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#c3c5a4';ctx.lineWidth=5;ctx.strokeRect(8,8,w-16,h-16);ctx.fillStyle='#f2ead4';ctx.font='bold 58px Cabin';ctx.textAlign='center';ctx.fillText(label,w/2,112);});
@@ -414,45 +446,49 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   const motesGeo=new THREE.BufferGeometry();const motePositions=new Float32Array(180*3);
   for(let i=0;i<180;i++){motePositions[i*3]=range(-22,22);motePositions[i*3+1]=range(.4,10);motePositions[i*3+2]=range(-35,18);}motesGeo.setAttribute('position',new THREE.BufferAttribute(motePositions,3));assets.add(motesGeo);
   const moteTexture=texture(32,(ctx,s)=>{const g=ctx.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');ctx.fillStyle=g;ctx.fillRect(0,0,s,s);});
-  const motesMat=new THREE.PointsMaterial({map:moteTexture,color:'#fff2c5',size:.025,transparent:true,opacity:.3,depthWrite:false});assets.add(motesMat);const motes=new THREE.Points(motesGeo,motesMat);scene.add(motes);
+  const motesMat=new THREE.PointsMaterial({map:moteTexture,color:'#fff2c5',size:.033,transparent:true,opacity:.65,depthWrite:false});assets.add(motesMat);const motes=new THREE.Points(motesGeo,motesMat);scene.add(motes);
   let active=false,disposed=false,raf=0,previous=0,elapsed=0,mobileForward=0,mobileStrafe=0,yawDelta=0,pitchDelta=0,drag=null,lookEnabled=true;
   const keys=new Set();const cleanup=[];let reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  engine.set_bob?.(reducedMotion ? 0 : 1);motes.visible=!reducedMotion;
+  motes.visible=!reducedMotion;
   const listen=(target,name,fn,opts)=>{target.addEventListener(name,fn,opts);cleanup.push(()=>target.removeEventListener(name,fn,opts));};
   const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
   function distanceTo(point){return Math.hypot(engine.get_x()-point.position.x,engine.get_z()-point.position.z);}
-  function getInteraction(){
-    // Aim at an individual field note to make both E and the Read prompt specific.
-    raycaster.setFromCamera(pointer.set(0,0),camera);
-    const hit=raycaster.intersectObjects(interactionPoints.map(point=>point.group),true)[0];
-    let object=hit?.object;
-    while(object&&!object.userData.interaction)object=object.parent;
-    const aimed=interactionPoints.find(point=>point.id===object?.userData.interaction&&distanceTo(point)<3);
-    const point=aimed||interactionPoints.filter(point=>!point.action&&distanceTo(point)<3).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
-    if(!point)return null;
-    const projected=point.position.clone().project(camera);
-    return {id:point.id,label:point.label,x:(projected.x+1)/2,y:(1-projected.y)/2};
+  function aimedPoint(x, y) {
+    raycaster.setFromCamera(optics.undistort(pointer.set(x, y)), camera);
+    const hit = raycaster.intersectObjects(interactionPoints.map(point => point.group), true)[0];
+    let object = hit?.object;
+    while (object && !object.userData.interaction) object = object.parent;
+    return interactionPoints.find(point => point.id === object?.userData.interaction);
   }
-  function canInteract(){return getInteraction()!==null;}
-  function interact(id){
-    if(!active||!lookEnabled)return false;
-    const interactionId=id??getInteraction()?.id;
-    const point=interactionPoints.find(point=>point.id===interactionId&&distanceTo(point)<3);
-    if(!point)return false;keys.clear();mobileForward=mobileStrafe=0;
-    if(point.action)point.action();else onInteract(point.id,point.id==='projects'?projectPage:point.id==='outside'?outsidePage:undefined);return true;
+  function getInteraction() {
+    const nearby = interactionPoints.filter(point => distanceTo(point) < 3);
+    if (!nearby.length) return null;
+    const aimed = aimedPoint(0, 0);
+    if (nearby.includes(aimed)) return aimed;
+    return nearby.filter(point => !point.action).sort((a,b) => distanceTo(a) - distanceTo(b))[0];
   }
-  function clickObject(event){
-    if(!active||!lookEnabled)return;
-    const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
-    raycaster.setFromCamera(pointer,camera);
-    const hit=raycaster.intersectObjects(interactionPoints.map(point=>point.group),true)[0];
-    if(!hit)return;let object=hit.object;while(object&&!object.userData.interaction)object=object.parent;
-    if(object)interact(object.userData.interaction);
+  function interact(point = getInteraction()) {
+    if (!active || !lookEnabled || !point) return false;
+    // Allow direct clicks on readable signs. Physical actions still require proximity.
+    if (point.action && distanceTo(point) >= 3) {
+      onNotice('Walk closer to interact.');
+      return false;
+    }
+    keys.clear();
+    mobileForward = mobileStrafe = 0;
+    if (point.action) point.action();
+    else onInteract(point.id, point.id === 'projects' ? projectPage : point.id === 'outside' ? outsidePage : undefined);
+    return true;
+  }
+  function pointUnderPointer(event) {
+    const rect = canvas.getBoundingClientRect();
+    return aimedPoint((event.clientX - rect.left) / rect.width * 2 - 1,
+      1 - (event.clientY - rect.top) / rect.height * 2);
   }
   function clearInput(){keys.clear();mobileForward=mobileStrafe=0;yawDelta=pitchDelta=0;drag=null;}
   listen(window,'keydown',(event)=>{
-    if(!active||!lookEnabled||event.target.closest?.('input, textarea, select, dialog'))return;
-    if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(event.code)){event.preventDefault();keys.add(event.code);}
+    if(!active||!lookEnabled||event.ctrlKey||event.metaKey||event.altKey||event.target.closest?.('input, textarea, select, dialog'))return;
+    if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyC'].includes(event.code)){event.preventDefault();keys.add(event.code);}
     if(event.code==='ShiftLeft'||event.code==='ShiftRight')keys.add(event.code);
     if(event.code==='KeyE'&&!event.repeat)interact();
   });
@@ -460,28 +496,105 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   listen(document,'visibilitychange',()=>{if(document.hidden)clearInput();});
   listen(canvas,'pointerdown',event=>{
     if(!active||!lookEnabled||event.button>0)return;
+    if(document.pointerLockElement===canvas){interact();return;}
     canvas.focus({preventScroll:true});drag={id:event.pointerId,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,moved:false};canvas.setPointerCapture(event.pointerId);
   });
   listen(canvas,'pointermove',event=>{
     if(!active||!lookEnabled)return;
     if(document.pointerLockElement===canvas){yawDelta-=event.movementX*.0022;pitchDelta-=event.movementY*.0022;}
+    else if (!drag && event.pointerType === 'mouse') {
+      canvas.style.cursor = pointUnderPointer(event) ? 'pointer' : 'grab';
+    }
     else if(drag?.id===event.pointerId){if(Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>7)drag.moved=true;yawDelta-=(event.clientX-drag.x)*.004;pitchDelta-=(event.clientY-drag.y)*.004;drag.x=event.clientX;drag.y=event.clientY;}
   });
-  const endDrag=event=>{if(drag?.id===event.pointerId){const clicked=!drag.moved&&event.type==='pointerup';drag=null;if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);if(clicked)clickObject(event);}};
+  const endDrag=event=>{if(drag?.id===event.pointerId){const clicked=!drag.moved&&event.type==='pointerup';drag=null;if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);if(clicked)interact(pointUnderPointer(event) ?? null);}};
   listen(canvas,'pointerup',endDrag);listen(canvas,'pointercancel',endDrag);listen(canvas,'lostpointercapture',()=>{drag=null;});
-  listen(canvas,'dblclick',()=>{if(active&&lookEnabled&&!coarse&&canvas.requestPointerLock)Promise.resolve(canvas.requestPointerLock()).catch(()=>{});});
-  function resize(){const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();if(!active)render();}
-  function render(){camera.position.set(engine.get_x(),engine.get_y(),engine.get_z());camera.rotation.set(engine.get_pitch(),engine.get_yaw(),0,'YXZ');renderer.render(scene,camera);}
-  function frame(now){
-    if(!active||disposed)return;const dt=Math.min((now-previous)/1000,.05);previous=now;elapsed+=dt;
-    if(lookEnabled){
-      const forward=mobileForward+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
-      const strafe=mobileStrafe+Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
-      const turn=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*1.5;
-      engine.tick(dt,forward,strafe,Number(keys.has('ShiftLeft')||keys.has('ShiftRight')),yawDelta+turn,pitchDelta);
+  // Frame the register beside the introduction, or above it on narrow screens.
+  let welcome = true;
+  let framing = 1;
+  function explore(keepView = false) {
+    if (!welcome) return;
+    welcome = false;
+    if (keepView) {
+      engine.tick(0, 0, 0, 0, camera.rotation.y, camera.rotation.x);
+      framing = 0;
     }
+    onExplore();
+  }
+  function lockMouse() {
+    explore(true);
+    if (active && !coarse && canvas.requestPointerLock) {
+      Promise.resolve(canvas.requestPointerLock()).catch(() => onNotice('Drag to look around.'));
+    }
+  }
+  listen(canvas, 'dblclick', lockMouse);
+  const eyeHeight = engine.get_y();
+  let bodyMotion = .7, crouch = 0, stride = 0, hdrView = null;
+  function resize() {
+    optics.resize();
+    if (!active || !lookEnabled) render();
+  }
+  function render(still = false) {
+    const sway = reducedMotion ? 0 : bodyMotion * stride;
+    const step = engine.get_distance() * 4.5;
+    camera.position.set(engine.get_x(), eyeHeight - crouch * .63 + (engine.get_y() - eyeHeight) * bodyMotion * 1.6, engine.get_z());
+    const portrait = camera.aspect < 1;
+    const yaw = portrait ? 0 : Math.min(.5, camera.aspect * .25);
+    camera.rotation.set(engine.get_pitch() - framing * (portrait ? .25 : .035) + Math.cos(step * 2) * sway * .006,
+      engine.get_yaw() + framing * yaw, Math.sin(step) * sway * .018, 'YXZ');
+    optics.render(Boolean(hdrView && !still));
+    if (!still) hdrView?.present();
+  }
+  let twilight = 0, targetLight = 0;
+  const eveningSun = new THREE.Color('#ff9040');
+  const eveningFog = new THREE.Color('#384467');
+  const eveningSky = new THREE.Color('#809dff');
+  function lightClearing(t) {
+    twilight = t;
+    sun.color.set('#ffe1ae').lerp(eveningSun, t);
+    sun.intensity = 3.7 - 2.9 * t;
+    sun.position.y = 17 - 9 * t;
+    sun.shadow.needsUpdate = true;
+    skyLight.color.set('#dfedff').lerp(eveningSky, t);
+    skyLight.intensity = 1.42 - .74 * t;
+    scene.fog.color.set('#acb5a6').lerp(eveningFog, t);
+    scene.fog.density = .009 + .007 * t;
+    if (scene.background.isColor) scene.background.set('#aec1bf').lerp(eveningFog, t);
+    else scene.backgroundIntensity = .85 - .72 * t;
+    const power = THREE.MathUtils.smoothstep(t, .65, 1);
+    registerLight.intensity = 3.4 * power;
+    lampShade.emissiveIntensity = 1.4 * power;
+  }
+  function frame(now){
+    if (!active || disposed) return;
+    if (!lookEnabled) { previous = now; raf = requestAnimationFrame(frame); return; }
+    if (welcome && (keys.size || yawDelta || pitchDelta)) explore(Boolean(yawDelta || pitchDelta));
+    // Limit idle GPU work on the cover without slowing down input.
+    if (welcome && now - previous < 1000 / 24 - 1) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
+    const dt = Math.min((now - previous) / 1000, .05);
+    previous = now;
+    elapsed += dt;
+    if (twilight !== targetLight) {
+      lightClearing(reducedMotion ? targetLight : twilight + THREE.MathUtils.clamp(targetLight - twilight, -dt, dt));
+    }
+    if (!welcome && framing) {
+      framing = reducedMotion || framing < .001 ? 0 : THREE.MathUtils.damp(framing, 0, 9, dt);
+    }
+    const low = keys.has('KeyC');
+    const forward = mobileForward + Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+    const strafe = mobileStrafe + Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+    const turn = (Number(keys.has('ArrowLeft')) - Number(keys.has('ArrowRight'))) * dt * 1.5;
+    const tilt = (Number(keys.has('ArrowUp')) - Number(keys.has('ArrowDown'))) * dt * 1.25;
+    const sprint = !low && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
+    const before = engine.get_distance();
+    engine.tick(dt, forward * (low ? .55 : 1), strafe * (low ? .55 : 1), Number(sprint), yawDelta + turn, pitchDelta + tilt);
+    crouch = reducedMotion ? Number(low) : THREE.MathUtils.damp(crouch, Number(low), 12, dt);
+    stride = THREE.MathUtils.damp(stride, engine.get_distance() > before ? 1 : 0, 10, dt);
     yawDelta=pitchDelta=0;if(!reducedMotion){motes.position.x=Math.sin(elapsed*.09)*.7;motes.position.y=Math.sin(elapsed*.14)*.18;}
-    if(pageTurn){const t=Math.min(1,(now-pageTurn.start)/360);const eased=t*t*(3-2*t);leaf.rotation.y=pageTurn.direction>0?-Math.PI*eased:-Math.PI*(1-eased);if(t===1){leaf.visible=false;pageTurn=null;}}
+    if(pageTurn){const t=Math.min(1,(elapsed-pageTurn.start)/.36);const eased=t*t*(3-2*t);leaf.rotation.y=pageTurn.direction>0?-Math.PI*eased:-Math.PI*(1-eased);if(t===1){leaf.visible=false;pageTurn=null;}}
     campsite.update(dt,reducedMotion,canvas.height);
     render();raf=requestAnimationFrame(frame);
   }
@@ -491,6 +604,7 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   const loader = new THREE.TextureLoader();
   const base = import.meta.env.BASE_URL;
   const load = (file) => loader.loadAsync(`${base}assets/textures/${file}`);
+  onProgress(3, 'Laying out the trail…');
   const textures = await Promise.allSettled([
     load('forest-slope.jpg'), load('ground-color.jpg'), load('ground-normal.jpg'),
     load('bark-color.jpg'), load('bark-normal.jpg'),
@@ -515,6 +629,7 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   const barkPhoto=prepare(textures[3],1,true),barkNormal=prepare(textures[4],1);
   if(barkPhoto){barkMat.map=barkPhoto;barkMat.color.set('#c5c2b1');barkMat.needsUpdate=true;}
   if(barkNormal){barkMat.normalMap=barkNormal;barkMat.normalScale.set(.65,.65);barkMat.needsUpdate=true;}
+  onProgress(4, 'Opening the field notes…');
   await Promise.allSettled([...projects,...hobbies].map(item=>new Promise(resolve=>{
     const img=new Image();img.onload=()=>{folioImages.set(item.image,img);resolve();};img.onerror=()=>resolve();img.src=`${base}assets/images/${item.image}`;
   })));
@@ -522,18 +637,45 @@ export async function createTrailScene({ canvas, engine, onInteract = () => {}, 
   addWinterDetails({ scene, assets, renderer });
   const campsite=addCampsite({scene,assets,coarse,interactive,onInteract,onNotice});
   campsite.update(0,reducedMotion,canvas.height);
-  resize();onReady();
+  const optics = createOptics({ renderer, scene, camera, sun, groundNormal, coarse });
+  optics.resize();
+  onProgress(5, 'Lighting the clearing…');
   return {
     start(){if(disposed||active)return;active=true;previous=performance.now();raf=requestAnimationFrame(frame);},
     stop(){active=false;cancelAnimationFrame(raf);clearInput();if(document.pointerLockElement===canvas)document.exitPointerLock();},
     resize,
-    setTime(mode){const evening=mode==='evening'||mode==='golden';sun.color.set(evening?'#ffd4a0':'#fff2cf');sun.intensity=evening?.62:2.5;sun.position.set(-28,evening?17:36,17);skyLight.intensity=evening?.65:1.65;scene.fog.color.set(evening?'#a9a08c':'#aab7a2');if(scene.background.isColor)scene.background.set(evening?'#bdc0b3':'#aec1bf');else scene.backgroundIntensity=evening?.28:.85;render();},
-    visitCampsite(){clearInput();engine.visit_camp();render();},
-    setReducedMotion(value){reducedMotion=value;motes.visible=!value;engine.set_bob?.(value?0:1);campsite.update(0,value,canvas.height);},
+    setTime(mode) {
+      targetLight = Number(mode === 'evening');
+      if (reducedMotion || !active) {
+        lightClearing(targetLight);
+        render();
+      }
+    },
+    configure(settings) {
+      optics.configure(settings);
+      bodyMotion = settings.movement;
+      reducedMotion = !settings.motion;
+      motes.visible = settings.motion;
+      engine.set_bob(Number(!reducedMotion));
+      campsite.update(0, reducedMotion, canvas.height);
+      render();
+    },
+    setHDR(view) {
+      hdrView?.dispose();
+      hdrView = view;
+      render();
+    },
+    saveStill(callback) {
+      render(true);
+      canvas.toBlob(callback, 'image/jpeg', .96);
+      if (hdrView) render();
+    },
+    visitCampsite(){explore();clearInput();framing=crouch=stride=0;engine.visit_camp();render();},
+
     setMovement(forward,strafe){mobileForward=forward;mobileStrafe=strafe;},
-    reset(){clearInput();engine.reset();render();},
+    reset(){clearInput();welcome=true;framing=1;crouch=stride=0;engine.reset();render();},
     setLookEnabled(value){lookEnabled=value;if(!value){clearInput();if(document.pointerLockElement===canvas)document.exitPointerLock();}},
-    canInteract,interact,getInteraction,setPage,
-    dispose(){active=false;disposed=true;cancelAnimationFrame(raf);cleanup.forEach(fn=>fn());scene.traverse(object=>{if(object.isInstancedMesh)object.dispose();});sun.shadow.dispose();assets.forEach(asset=>asset.dispose());renderer.dispose();},
+    explore,interact,getInteraction,setPage,lockMouse,
+    dispose(){active=false;disposed=true;cancelAnimationFrame(raf);cleanup.forEach(fn=>fn());scene.traverse(object=>{if(object.isInstancedMesh)object.dispose();});hdrView?.dispose();optics.dispose();sun.shadow.dispose();assets.forEach(asset=>asset.dispose());renderer.dispose();},
   };
 }
